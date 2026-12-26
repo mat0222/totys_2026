@@ -2,6 +2,8 @@
   var PROFILE = "gala-2026:perfil:";
   var ACTIVE = "gala-2026:perfil-activo";
   var voter = null;
+  var siteRoot = new URL(/\/m\/[^/]*$/.test(location.pathname) ? "../" : "./", location.href);
+  var sitePath = "/" + location.pathname.slice(siteRoot.pathname.length);
   var motion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function readProfile(key) {
@@ -32,11 +34,16 @@
   }
 
   function mobile() {
-    return location.pathname.indexOf("/m/") !== -1;
+    return sitePath.indexOf("/m/") === 0;
   }
 
   function go(desktop, mob) {
-    location.href = mobile() ? mob : desktop;
+    location.href = new URL((mobile() ? mob : desktop).slice(1), siteRoot).href;
+  }
+
+  function cardUrl(filename) {
+    var directory = import.meta.env ? "cartas/" : "public/cartas/";
+    return new URL(directory + filename, siteRoot).href;
   }
 
   function text(el) {
@@ -547,7 +554,7 @@
   }
 
   function ligaCard(player, kind) {
-    var src = (kind === "toty" ? "/cartas/totys_" : "/cartas/premios_") + player.img + ".png";
+    var src = cardUrl((kind === "toty" ? "totys_" : "premios_") + player.img + ".png");
     var label = kind === "toty"
       ? (mobile() ? "Sustituir" : "AGREGAR AL ONCE")
       : kind === "balon"
@@ -627,7 +634,7 @@
     document.querySelectorAll("img").forEach(function (img) {
       if (img.closest("[data-liga]")) return;
       var blob = ((img.alt || "") + " " + (img.getAttribute("data-alt") || "")).toLowerCase();
-      if (re.test(blob) || club.test(blob)) img.src = "/cartas/vacio-premio.png";
+      if (re.test(blob) || club.test(blob)) img.src = cardUrl("vacio-premio.png");
     });
   }
 
@@ -644,12 +651,12 @@
       if (node) node.textContent = id.indexOf("org") !== -1 ? "" : "Sin elección";
     });
     var photo = document.getElementById("spotlight-image");
-    if (photo) photo.src = "/cartas/vacio-premio.png";
+    if (photo) photo.src = cardUrl("vacio-premio.png");
     ["1", "2", "3"].forEach(function (rank) {
       var box = findRankBox(rank);
       if (box && box.name) box.name.textContent = "Sin elección";
       if (box && box.sub) box.sub.textContent = "Sin asignar";
-      if (box && box.img) box.img.src = "/cartas/vacio-premio.png";
+      if (box && box.img) box.img.src = cardUrl("vacio-premio.png");
     });
     if (kind === "socrates") paintCausa(null);
   }
@@ -1065,7 +1072,7 @@
       causaTexto("[data-causa='l2']", "El lugar");
       causaTexto("[data-causa='l3']", "La promesa");
       document.querySelectorAll("[data-causa='foto']").forEach(function (img) {
-        img.src = "/cartas/vacio-premio.png";
+        img.src = cardUrl("vacio-premio.png");
       });
       return;
     }
@@ -1473,7 +1480,7 @@
       status.textContent = emitted ? "Tu boleta ya fue emitida." : progress(ballot) + "/5 categorías con selecciones";
     }
 
-    var base = mobile() ? "/m/" : "/";
+    var base = new URL(mobile() ? "m/" : "", siteRoot).pathname;
     view.querySelector("[data-ballot-choices]").innerHTML = categories.map(function (item) {
       var choices = item[2].filter(Boolean);
       var detail = choices.length
@@ -1639,7 +1646,7 @@
   }
 
   function isCurrent(link) {
-    var path = location.pathname;
+    var path = sitePath;
     if (path.length > 1 && path.charAt(path.length - 1) === "/") path = path.slice(0, -1);
     var map = {
       "/": ["inicio"],
